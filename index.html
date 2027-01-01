@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=Gilda+Display&family=Xanh+Mono&display=swap">
 <style>
+/* no frame is ever drawn around what you tap, click or tab to */
+*,*::before,*::after{outline:none!important;-webkit-tap-highlight-color:transparent!important}
 /* 1u = 1px of the 1512 x 982 Figma frame */
 :root{color-scheme:light;--u:min(100vh / 982,100vw / 760);--grow:0px}
 @supports(height:1svh){:root{--u:min(100svh / 982,100vw / 760)}}
@@ -34,7 +36,6 @@ img{position:absolute;display:block;max-width:none}
 .curtain.moved canvas{visibility:visible}
 .curtain button{position:absolute;left:0;top:0;height:98%;width:100%;padding:0;border:0;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
 .curtain button:active{cursor:grabbing}
-.curtain button:focus-visible{outline:2px solid #f6e6c2;outline-offset:-4px}
 .hint{position:absolute;left:0;right:0;top:49.2%;translate:0 -50%;display:grid;justify-items:center;gap:calc(5*var(--u));pointer-events:none;user-select:none;-webkit-user-select:none;color:#fbeecd;font:400 max(13px,calc(18*var(--u)))/1.3 "Gilda Display","Bodoni 72",Didot,Georgia,serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 3px #1a0509,0 0 12px #1a0509;transition:opacity .25s}
 .track svg{display:block;height:max(17px,calc(26*var(--u)));aspect-ratio:1730/366;fill:#f8e6bf;overflow:visible;filter:drop-shadow(0 1.5px 1.5px #12030799)}
 /* 1 arrow slides left  2 its tail draws a trail  3 the trail clears from the right */
@@ -93,7 +94,6 @@ body:not(.invite) .track *{animation-play-state:paused}
 .drape span{position:absolute;left:calc(27*var(--v));right:0;top:calc(513*var(--v) + .3*var(--grow));display:grid;justify-items:center;gap:calc(8*var(--v));line-height:1.25;text-shadow:0 1px 3px #1a0509,0 0 10px #1a0509,0 0 4px #1a0509}
 .drape svg{width:calc(46*var(--v));fill:#f8e6bf;transform:scaleX(-1);filter:drop-shadow(0 1.5px 1.5px #120307);transition:translate .3s}
 .drape:hover svg{translate:calc(6*var(--v)) 0}
-.room :focus-visible{outline:2px solid #fbeecd;outline-offset:3px}
 /* light boxes, the same lamps as the Photos sign */
 .tube i{position:absolute;inset:calc(6*var(--v));border-radius:99px;background:radial-gradient(90% 62% at 50% 50%,#fffdf6 34%,#fff3d4 70%,#fbd79f)}
 .tube::before{content:"";position:absolute;inset:calc(-16*var(--v));border-radius:99px;background:#ffd9a0;filter:blur(calc(16*var(--v)))}
@@ -109,7 +109,6 @@ body:not(.invite) .track *{animation-play-state:paused}
 .glass{font-family:"Xanh Mono","MS Mincho","Courier New",monospace}
 .glass h2{margin:0;display:flex;align-items:center;justify-content:center;gap:calc(11*var(--v));font:400 max(18px,calc(27*var(--v)))/1 "Gilda Display","Bodoni 72",Didot,Georgia,serif;color:var(--title);white-space:nowrap}
 .glass button,.glass label,.keep button{-webkit-tap-highlight-color:transparent}
-.glass :focus-visible{outline-color:var(--ink)}
 .page{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(calc(26*var(--v)));transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s}
 .room[data-step=frame] [data-page=frame],.room[data-step=film] [data-page=film],.room[data-step=review] [data-page=review]{opacity:1;visibility:visible;transform:none;transition-delay:.12s,.12s,0s}
 .ripple{position:absolute;z-index:8;width:calc(150*var(--v));aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:radial-gradient(color-mix(in srgb,var(--touch) 30%,#0000),color-mix(in srgb,var(--touch) 15%,#0000) 60%,#0000 70%);pointer-events:none;animation:ripple .6s ease-out both}
@@ -117,7 +116,6 @@ body:not(.invite) .track *{animation-play-state:paused}
 /* choices are words printed on the paper, set like the title */
 .tap{min-height:max(44px,calc(48*var(--v,1px)));padding:0 calc(26*var(--v,1px));border:0;background:none;color:inherit;font:400 max(17px,calc(25*var(--v,1px)))/1 "Gilda Display","Bodoni 72",Didot,Georgia,serif;cursor:pointer;transition:opacity .2s,transform .12s;text-underline-offset:.32em;text-decoration-thickness:1px}
 .tap.solid{color:var(--accent)}.tap:hover,.tap:focus-visible{text-decoration:underline;text-decoration-thickness:1px}.tap:active{transform:scale(.96);opacity:.7}
-.glass .tap:focus-visible,.keep .tap:focus-visible{outline:0}
 .keep .tap.solid{color:#b90907}
 .choice{align-items:center}.choice .tap+.tap{position:relative}.choice .tap+.tap::before{content:"";position:absolute;left:0;top:50%;height:1em;width:1px;translate:0 -50%;background:currentColor;opacity:.45;color:var(--ink)}.keep .choice .tap+.tap::before{color:#4a2017}
 /* 1 frame */
@@ -182,7 +180,7 @@ body:not(.invite) .track *{animation-play-state:paused}
 .outlet.has img{visibility:visible}.outlet:not(.has)::after{display:none}
 .bar{background:url(assets/slot.webp) calc(-12*var(--u)) calc(-47.250*var(--u))/calc(68.5*var(--u)) calc(143.5*var(--u));pointer-events:none;visibility:hidden}.outlet.has+.bar{visibility:visible}
 .take{padding:0;border:0;background:none;cursor:pointer;color:#fbeecd;font:400 max(11px,calc(13*var(--u)))/1.2 "Gilda Display","Bodoni 72",Didot,Georgia,serif;visibility:hidden;opacity:0;transition:opacity .6s;-webkit-tap-highlight-color:transparent}
-.take.on{visibility:visible;opacity:1}.take span{position:absolute;left:50%;bottom:calc(2*var(--u));translate:-50% 0;white-space:nowrap;text-shadow:0 1px 3px #1a0903,0 0 8px #1a0903,0 0 4px #1a0903}.take:focus-visible{outline:0}.take:focus-visible span,.take:hover span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.take.on{visibility:visible;opacity:1}.take span{position:absolute;left:50%;bottom:calc(2*var(--u));translate:-50% 0;white-space:nowrap;text-shadow:0 1px 3px #1a0903,0 0 8px #1a0903,0 0 4px #1a0903}.take:focus-visible span,.take:hover span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
 .keep{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:auto auto auto;place-content:center;justify-items:center;gap:16px;padding:16px;background:#f7efdaf2;color:#4a2017;font:400 17px/1.4 "Gilda Display","Bodoni 72",Didot,Georgia,serif}
 .keep[hidden]{display:none}.keep img{position:static;max-width:min(86vw,560px);max-height:calc(100vh - 170px);max-height:calc(100svh - 170px);width:auto;height:auto;box-shadow:0 10px 34px #4a201766}.keep p{margin:0;font-size:13px;opacity:.8;min-height:1.4em;text-align:center;text-wrap:balance}.keep img{-webkit-touch-callout:default}.keep .tap{padding:0 26px;font-size:22px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -199,7 +197,7 @@ body:not(.invite) .track *{animation-play-state:paused}
  .drape{background-image:url(assets/curtain-side-tall.webp)}
 }
 @media(prefers-reduced-motion:reduce){.room.live[data-step=film] .heat{animation:none;opacity:1}.count.tick,.pop .flash,.ripple{animation:none!important}.page,.win{transition:none}}
-.enter{display:none;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.enter:focus-visible{outline:2px solid #f6e6c2;outline-offset:-4px}
+.enter{display:none;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .opened .enter{display:block}
 </style>
 </head>
