@@ -25,6 +25,7 @@ python3 -m http.server 8000
 
 然後打開 <http://localhost:8000>。
 
-## 備註
+## 儲存照片
 
-Download 按鈕使用 Claude artifact 提供的下載功能。在其他地方打開時按鈕會隱藏，改成提示長按或按右鍵儲存照片。
+- 電腦：按 Download 會下載 PNG。
+- 手機：按 Download 會打開分享選單，選「儲存影像」就會進相簿；也可以長按照片儲存。

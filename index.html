@@ -672,7 +672,13 @@ async function deliver(){
   take.classList.add('on');take.focus({preventScroll:true});$('live').textContent='照片印好了';
 }
 // the save tool can take a while to say whether it exists here, so ask early
-let tool=null;const saver=()=>{try{return tool||=window.claude?.use?Promise.resolve(window.claude.use('downloads')).catch(()=>null):null}catch{return null}};
+// on an ordinary website: phones get the share sheet, where "Save Image" goes to the album; computers get a download
+const site={save:async({filename,data})=>{
+  const f=new File([data],filename,{type:'image/png'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')throw Object.assign(new Error('declined'),{code:'declined'})}}
+  const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove()}};
+let tool=null;const saver=()=>{if(!window.claude&&window===window.top)return Promise.resolve(site);try{return tool||=window.claude?.use?Promise.resolve(window.claude.use('downloads')).catch(()=>null):null}catch{return null}};
 saver();
 // a page can't write to a phone's photo album by itself; pressing the picture is the phone's own way in
 const TIP=matchMedia('(pointer:coarse)').matches?'Press and hold the photo to add it to your album.':'';
