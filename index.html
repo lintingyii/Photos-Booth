@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Photos 照相亭</title>
+<meta name="claude:search" content="A full-screen illustrated page of a vintage wooden photo booth: a glowing Photos sign, a red velvet curtain with gold stars that you drag left to open, a stool, a red Year of the Sheep poster and a metal photo slot, on embossed cream paper with red corner ornaments. Pulling the curtain walks you inside a cut-away wooden cabin with pill lamps and a live camera mirror, two illustrated photo frames to choose from, four film looks picked by turning a dial of 35mm film canisters on its touch screen (true colour, black-and-white, cool jade, warm golden), one metal button set into the wood, and prints that drop out of the slot outside. Swiss design, daily UI, photo booth landing page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=Gilda+Display&family=Xanh+Mono&display=swap">
+<style>
+/* 1u = 1px of the 1512 x 982 Figma frame */
+:root{color-scheme:light;--u:min(100vh / 982,100vw / 760);--grow:0px}
+@supports(height:1svh){:root{--u:min(100svh / 982,100vw / 760)}}
+/* upright screens: the booth keeps its width and stands taller (--grow; each part says how far it moves, --s, and stretches, --e) */
+@media(max-aspect-ratio:9/10){:root{--u:min(100vh / 982,100vw / 728);--grow:clamp(0px,100vh - 1002*var(--u),280*var(--u))}
+ @supports(height:1svh){:root{--u:min(100svh / 982,100vw / 728);--grow:clamp(0px,100svh - 1002*var(--u),280*var(--u))}}}
+*{box-sizing:border-box;margin:0}
+body{height:100vh;height:100svh;overflow:hidden;position:relative;background:#f7efda url(assets/paper.webp) center/cover no-repeat}
+img{position:absolute;display:block;max-width:none}
+.booth>picture{display:block;pointer-events:none}.booth>picture img{width:100%;height:100%}
+.booth{position:absolute;left:50%;bottom:0;width:0;height:calc(982*var(--u) + var(--grow))}
+/* x is measured from the frame's centre line (756) */
+.booth>*{position:absolute;left:calc((var(--x) - 756)*var(--u));top:calc(var(--y)*var(--u) + var(--s,0)*var(--grow));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u) + var(--e,0)*var(--grow))}
+.wood{background:url(assets/wood-2.webp) 0 0/100% 100% no-repeat}
+@media(max-aspect-ratio:9/10){.wood{background:url(assets/wood-tall.webp) 0 0/100% auto no-repeat}}
+.corner{width:calc(81*var(--u));height:calc(81*var(--u))}
+.tl{left:0;top:0}.tr{right:0;top:0}.bl{left:0;bottom:0}.br{right:0;bottom:0}
+/* narrow screens: the booth fills the width, so the lower ornaments would sit behind it */
+@media(max-aspect-ratio:9/10){.bl,.br{display:none}}
+
+/* curtain: drag left to gather it to 20% of its width */
+.curtain img,.curtain canvas{left:0;top:0;width:100%;height:100%;position:absolute;pointer-events:none}
+.curtain canvas,.curtain.moved img{visibility:hidden}
+.curtain.moved canvas{visibility:visible}
+.curtain button{position:absolute;left:0;top:0;height:98%;width:100%;padding:0;border:0;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.curtain button:active{cursor:grabbing}
+.curtain button:focus-visible{outline:2px solid #f6e6c2;outline-offset:-4px}
+.hint{position:absolute;left:0;right:0;top:49.2%;translate:0 -50%;display:grid;justify-items:center;gap:calc(5*var(--u));pointer-events:none;user-select:none;-webkit-user-select:none;color:#fbeecd;font:400 max(13px,calc(18*var(--u)))/1.3 "Gilda Display","Bodoni 72",Didot,Georgia,serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 3px #1a0509,0 0 12px #1a0509;transition:opacity .25s}
+.track svg{display:block;height:max(17px,calc(26*var(--u)));aspect-ratio:1730/366;fill:#f8e6bf;overflow:visible;filter:drop-shadow(0 1.5px 1.5px #12030799)}
+/* 1 arrow slides left  2 its tail draws a trail  3 the trail clears from the right */
+.arrow{animation:slide 3.4s infinite}
+.trail{transform-origin:1730px 0;animation:stretch 3.4s infinite}
+.wipe{transform:translateX(-700px);animation:wipe 3.4s infinite}
+@keyframes slide{0%{transform:translateX(1200px);opacity:0}10%{transform:translateX(1200px);opacity:1;animation-timing-function:cubic-bezier(.5,0,.15,1)}52%{transform:none;opacity:1}82%{transform:none;opacity:1}94%,100%{transform:none;opacity:0}}
+@keyframes stretch{0%,10%{transform:scaleX(0);animation-timing-function:cubic-bezier(.5,0,.15,1)}52%,100%{transform:none}}
+@keyframes wipe{0%,36%{transform:translateX(1100px);animation-timing-function:cubic-bezier(.35,0,.5,1)}80%,100%{transform:translateX(-1500px)}}
+/* the invitation waits until the sign is fully lit */
+.hint{opacity:0}.invite .hint{opacity:1;transition-duration:.9s}
+body:not(.invite) .track *{animation-play-state:paused}
+.invite .curtain.busy .hint{opacity:0;transition-duration:.25s}
+@media(max-aspect-ratio:9/10){.hint{top:49.2%}}
+@media(prefers-reduced-motion:reduce){.track *{animation:none!important}.hint{transition:none}}
+/* pick-up lamp: add class "ready" to light it when a photo is waiting */
+.lamp{pointer-events:none}
+.lamp svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.glow{opacity:0;transition:opacity .5s}
+.halo{mix-blend-mode:screen}
+.lamp.ready .glow{opacity:1;animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.lamp.ready .glow{animation:none}}
+/* the Photos sign is a lightbox: lit from inside the panel only, nothing spills past the metal frame */
+.lit{pointer-events:none;overflow:hidden;border-radius:calc(35.5*var(--u));animation:warm 2.8s linear .6s both,lamp 5s ease-in-out 3.4s infinite;background:radial-gradient(64% 92% at 50% 48%,#fff 42%,#ffeec6 74%,#ffd48a);mix-blend-mode:multiply}
+.lit+.lit{background:radial-gradient(52% 74% at 50% 48%,#fffdf6a6 12%,#fff6dc80 52%,#fff0c400);mix-blend-mode:soft-light}
+.lit+.lit+.lit{background:radial-gradient(50% 66% at 50% 48%,#ff9a3a1c 10%,#ff9a3a12 55%,#ff9a3a00);mix-blend-mode:screen}
+@keyframes lamp{50%{opacity:.88}}
+/* switch-on when the page opens: dead grey, catches amber, drops out once, then warms slowly to white */
+.unlit{pointer-events:none;border-radius:calc(35.5*var(--u));mix-blend-mode:multiply;background:#fff;animation:strike 2.8s linear .6s both}
+.lit,.unlit{animation-play-state:paused}
+.power .lit,.power .unlit{animation-play-state:running}
+@keyframes strike{0%{background:#59554f}5%{background:#b8764d}11%{background:#e8a26c}17%{background:#f3bd88}20%{background:#6b5a4b}25%{background:#5d564e}28%{background:#a86c48}38%{background:#d9935f}52%{background:#f7c391}68%{background:#ffe3b8}84%{background:#fff5df}100%{background:#fff}}
+@keyframes warm{0%{opacity:0}17%{opacity:.35}20%,28%{opacity:0}68%{opacity:.7}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.lit,.unlit{animation:none}}
+.screw{overflow:visible;pointer-events:none}
+/* cabin lamp: a warm wash on the back wall from the right-hand side, a beat after the sign */
+.cabin{pointer-events:none;mix-blend-mode:color-dodge;background:radial-gradient(140% 88% at 112% 36%,#c2bd9c 0,#b7b190 20%,#9c9676 42%,#6f6a4f 66%,#2a281c 90%,#000 108%);animation:cabin 1.5s ease-out 2.5s both paused}
+.power .cabin{animation-play-state:running}
+@keyframes cabin{0%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cabin{animation:none}}
+
+/* ---------- inside the booth ---------- a cut-away cabin on the same paper; the same size and place as the booth outside */
+.room{--rise:973;--v:calc(var(--u)/1.2);--g:var(--u);position:fixed;inset:0;overflow:hidden;visibility:hidden;opacity:0;color:#fbeecd;font:400 max(14px,calc(17*var(--v)))/1.4 "Gilda Display","Bodoni 72",Didot,Georgia,serif}
+.room.here{visibility:visible;opacity:1}
+.unit{position:absolute;left:50%;top:calc(100% - var(--rise)*var(--v) - var(--grow));width:0;height:0}
+.unit>*{position:absolute;left:calc(var(--x)*var(--v));top:calc(var(--y)*var(--v) + var(--s,.3)*var(--grow));width:calc(var(--w)*var(--v));height:calc(var(--h)*var(--v) + var(--e,0)*var(--grow))}
+.box,.dim,.flash,.drape{--s:0;--e:1}
+.box{background:url(assets/cabin-box-6.webp) 0 0/100% 100%}
+/* lamps off: the same cabin in the dark */
+.dim{background:#0c0402;opacity:.72;transition:opacity 1.3s ease-out;pointer-events:none;-webkit-mask:url(assets/cabin-box-6.webp) 0 0/100% 100%;mask:url(assets/cabin-box-6.webp) 0 0/100% 100%}
+.lamps .dim{opacity:0}
+.flash{background:#fff6e6;opacity:0;pointer-events:none}
+/* the curtain you came through hangs on the right */
+.drape{clip-path:inset(calc(2*var(--v)) 3.5% 0 0);padding:0;border:0;color:inherit;font:inherit;cursor:pointer;background:url(assets/curtain-side.webp) 0 0/100% 100%;-webkit-tap-highlight-color:transparent}
+.drape span{position:absolute;left:calc(27*var(--v));right:0;top:calc(513*var(--v) + .3*var(--grow));display:grid;justify-items:center;gap:calc(8*var(--v));line-height:1.25;text-shadow:0 1px 3px #1a0509,0 0 10px #1a0509,0 0 4px #1a0509}
+.drape svg{width:calc(46*var(--v));fill:#f8e6bf;transform:scaleX(-1);filter:drop-shadow(0 1.5px 1.5px #120307);transition:translate .3s}
+.drape:hover svg{translate:calc(6*var(--v)) 0}
+.room :focus-visible{outline:2px solid #fbeecd;outline-offset:3px}
+/* light boxes, the same lamps as the Photos sign */
+.tube i{position:absolute;inset:calc(6*var(--v));border-radius:99px;background:radial-gradient(90% 62% at 50% 50%,#fffdf6 34%,#fff3d4 70%,#fbd79f)}
+.tube::before{content:"";position:absolute;inset:calc(-16*var(--v));border-radius:99px;background:#ffd9a0;filter:blur(calc(16*var(--v)))}
+.tube::after{content:"";position:absolute;inset:0;background:url(assets/lamp-tall.webp) 0 0/100% 100%;filter:drop-shadow(calc(1*var(--v)) calc(3*var(--v)) calc(3*var(--v)) #0a0301b0)}
+.tube i{opacity:.12;transition:opacity 1.3s ease-out}.tube::before{opacity:0;transition:opacity 1.3s ease-out}
+.lamps .tube i{opacity:1}.lamps .tube::before{opacity:.42}
+/* while you are inside, only the sign stays lit above the cabin */
+.booth.within>:not(h1,.lit,.unlit){opacity:0;pointer-events:none}
+/* the touch screen: a plain lit panel, the same warm light as the Photos sign and the two lamps */
+.glass{--v:var(--g);--ink:#4a2017;--title:#c3150d;--accent:#c3150d;--dial:#4a201712;--shade:#6b3a14;--touch:#c98a3a;border-radius:calc(18*var(--v));overflow:hidden;background:radial-gradient(84% 80% at 50% 46%,#fffaea 20%,#fdefcd 68%,#f5d8a0);color:var(--ink);isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.glass::after{content:"";position:absolute;inset:0;z-index:9;border-radius:inherit;box-shadow:inset 0 calc(3*var(--v)) calc(7*var(--v)) #3a140059,inset 0 0 calc(4*var(--v)) #3a140040;pointer-events:none}
+.bezel{background:url(assets/screen-inlay.webp) 0 0/100% 100%;pointer-events:none}
+.glass{font-family:"Xanh Mono","MS Mincho","Courier New",monospace}
+.glass h2{margin:0;display:flex;align-items:center;justify-content:center;gap:calc(11*var(--v));font:400 max(18px,calc(27*var(--v)))/1 "Gilda Display","Bodoni 72",Didot,Georgia,serif;color:var(--title);white-space:nowrap}
+.glass button,.glass label,.keep button{-webkit-tap-highlight-color:transparent}
+.glass :focus-visible{outline-color:var(--ink)}
+.page{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(calc(26*var(--v)));transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1),visibility 0s .45s}
+.room[data-step=frame] [data-page=frame],.room[data-step=film] [data-page=film],.room[data-step=review] [data-page=review]{opacity:1;visibility:visible;transform:none;transition-delay:.12s,.12s,0s}
+.ripple{position:absolute;z-index:8;width:calc(150*var(--v));aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:radial-gradient(color-mix(in srgb,var(--touch) 30%,#0000),color-mix(in srgb,var(--touch) 15%,#0000) 60%,#0000 70%);pointer-events:none;animation:ripple .6s ease-out both}
+@keyframes ripple{0%{transform:scale(.12);opacity:1}100%{transform:none;opacity:0}}
+/* choices are words printed on the paper, set like the title */
+.tap{min-height:max(44px,calc(48*var(--v,1px)));padding:0 calc(26*var(--v,1px));border:0;background:none;color:inherit;font:400 max(17px,calc(25*var(--v,1px)))/1 "Gilda Display","Bodoni 72",Didot,Georgia,serif;cursor:pointer;transition:opacity .2s,transform .12s;text-underline-offset:.32em;text-decoration-thickness:1px}
+.tap.solid{color:var(--accent)}.tap:hover,.tap:focus-visible{text-decoration:underline;text-decoration-thickness:1px}.tap:active{transform:scale(.96);opacity:.7}
+.glass .tap:focus-visible,.keep .tap:focus-visible{outline:0}
+.keep .tap.solid{color:#b90907}
+.choice{align-items:center}.choice .tap+.tap{position:relative}.choice .tap+.tap::before{content:"";position:absolute;left:0;top:50%;height:1em;width:1px;translate:0 -50%;background:currentColor;opacity:.45;color:var(--ink)}.keep .choice .tap+.tap::before{color:#4a2017}
+/* 1 frame */
+[data-page=frame]{display:grid;grid-template-columns:auto auto;place-content:center;justify-items:center;gap:calc(24*var(--v)) calc(18*var(--v))}
+[data-page=frame] h2{grid-column:1/-1}
+[data-page=frame] button{padding:0;border:0;background:none;color:inherit;font:inherit;font-size:max(14px,calc(18*var(--v)));cursor:pointer;display:grid;justify-items:center;gap:calc(9*var(--v))}
+[data-page=frame] img{position:static;height:calc(300*var(--v));width:auto;box-shadow:0 calc(1*var(--v)) calc(2*var(--v)) #3a100140,0 calc(5*var(--v)) calc(14*var(--v)) #3a100140;transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}
+[data-page=frame] button:hover img{transform:translateY(calc(-5*var(--v)));box-shadow:0 calc(8*var(--v)) calc(16*var(--v)) #4a201766}
+[data-page=frame] button:active img{transform:scale(.965);box-shadow:0 1px 4px #4a201780}
+/* 2 film, 3 shoot: one live window in the shape of the next pose, an opening in the red paper */
+.win{position:absolute;left:50%;top:calc(var(--wt)*var(--v));width:calc(var(--ww)*var(--v));height:calc(var(--wh)*var(--v));translate:-50% -50%;overflow:hidden;background:#2a140b url(assets/mirror.webp) center 60%/cover;box-shadow:0 1px 0 #ffffff2e;opacity:0;visibility:hidden;transition:border-radius .45s ease-in-out,opacity .35s,visibility 0s .35s}
+.room[data-step=film] .win{top:calc(var(--ft)*var(--v));border-radius:0;width:calc(var(--fw)*var(--v));height:calc(var(--fh)*var(--v))}
+.win.round{border-radius:999px}
+.room[data-step=film] .win,.room[data-step=shoot] .win{opacity:1;visibility:visible;transition-delay:0s,.12s,0s}
+.room[data-step=shoot] .win{transition:top .5s ease-in-out,width .5s ease-in-out,height .5s ease-in-out,border-radius .45s ease-in-out,opacity .35s,visibility 0s}
+.win::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 calc(2*var(--v)) calc(5*var(--v)) #1a0a0080,inset 0 0 calc(2*var(--v)) #1a0a0059;pointer-events:none}
+.win canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.back{position:absolute;left:calc(4*var(--v));top:calc(4*var(--v));width:max(44px,calc(56*var(--v)));height:max(40px,calc(48*var(--v)));border:0;background:none;cursor:pointer;display:grid;place-items:center}.back svg{width:calc(32*var(--v));fill:var(--ink)}
+/* the films: cans riding a dial whose centre sits on the bottom edge; the one at the top is loaded */
+.reel{position:absolute;left:0;right:0;top:calc(258*var(--v));bottom:0;z-index:1;touch-action:none;cursor:grab}
+.reel:active{cursor:grabbing}
+.film{position:absolute;left:50%;bottom:0;width:calc(48*var(--v));height:calc(88*var(--v));margin:0 0 calc(-44*var(--v)) calc(-24*var(--v));padding:0;border:0;background:none;cursor:inherit;-webkit-tap-highlight-color:transparent;will-change:transform}
+.film img{left:0;top:0;width:100%;height:100%;filter:drop-shadow(0 calc(2.5*var(--v)) calc(3.5*var(--v)) #3a100170);pointer-events:none}
+.dial{position:absolute;left:50%;bottom:0;width:calc(76*var(--v));height:calc(76*var(--v));margin:0 0 calc(-38*var(--v)) calc(-38*var(--v));pointer-events:none}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.needle{filter:drop-shadow(0 calc(1.5*var(--v)) calc(1.5*var(--v)) #3a100166)}
+.dial i{position:absolute;left:50%;top:50%;width:calc(8*var(--v));height:calc(8*var(--v));translate:-50% -50%;background:url(assets/dial-hub.webp) 0 0/100% 100%;filter:drop-shadow(0 0 calc(1.5*var(--v)) #3a0101b3)}
+.name{position:absolute;left:0;right:0;top:calc(261*var(--v));margin:0;text-align:center;font:400 max(14px,calc(19*var(--v)))/1.2 "Gilda Display","Bodoni 72",Didot,Georgia,serif;pointer-events:none}
+.ask{position:absolute;left:0;right:0;top:calc(56*var(--v));bottom:calc(60*var(--v));z-index:2;display:none;place-content:center;justify-items:center;padding:0 6%;text-align:center}
+.room[data-step=film]:not(.live) .win,.room[data-step=film]:not(.live) .name,.room[data-step=film]:not(.live) .dial,.room[data-step=film]:not(.live) .reel{opacity:0;visibility:hidden}
+.room[data-step=film]:not(.live) .ask{display:grid}.ask p{margin:0;text-wrap:balance}
+/* one title, one quiet line, then two choices: the same order and sizes as the other pages */
+.ask .head{font:400 max(20px,calc(29*var(--v)))/1.2 "Gilda Display","Bodoni 72",Didot,Georgia,serif}
+.ask .note{margin-top:calc(10*var(--v));font-size:max(12px,calc(14*var(--v)));line-height:1.5;opacity:.78}
+.ask .choice{margin-top:calc(26*var(--v))}.asking .ask .choice{visibility:hidden}
+.ask .tap{display:grid;place-items:center;white-space:nowrap;min-height:44px;padding:0 calc(18*var(--v));font-size:max(14px,calc(19*var(--v)))}
+.ask input{position:absolute;opacity:0;width:1px;height:1px}.ask label:focus-within{text-decoration:underline;text-decoration-thickness:1px}
+.count{position:absolute;inset:0;display:grid;place-items:center;color:#fbeecd;font-size:calc(165*var(--v));line-height:1;text-shadow:0 0 calc(30*var(--v)) #0008,0 2px 8px #0009;pointer-events:none}
+.count.tick{animation:tick .8s ease-out both}
+@keyframes tick{0%{opacity:0;transform:scale(1.18)}18%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+/* 4 review */
+.print{position:absolute;display:block;left:50%;top:calc(18*var(--v));height:calc(352*var(--v));width:auto;translate:-50% 0;box-shadow:0 calc(3*var(--v)) calc(13*var(--v)) #4a201759}
+[data-page=review] .choice{position:absolute;left:0;right:0;bottom:calc(4*var(--v))}
+[data-page=review] .tap{min-height:max(40px,calc(44*var(--v)));padding:0 calc(20*var(--v));font-size:max(14px,calc(19*var(--v)))}
+.choice{display:flex;justify-content:center;gap:0}
+.pop .flash{animation:pop .75s ease-out}@keyframes pop{0%{opacity:.95}15%{opacity:.8}100%{opacity:0}}
+/* lens above the glass */
+.lens{border-radius:50%;background:radial-gradient(circle at 40% 37%,#c9d8e6cc 0 2.5%,#c9d8e600 6%),radial-gradient(circle at 57% 60%,#6f5a8a66 0,#6f5a8a00 16%),radial-gradient(circle closest-side,#05070a 0 20%,#121c27 34%,#0a0e13 46%,#1f2730 50%,#07090b 54%,#24211f 60%,#0000 61%),linear-gradient(135deg,#f3f1ec,#a5a19b 45%,#6d6964 62%,#cfccc6);box-shadow:calc(2*var(--v)) calc(3*var(--v)) calc(6*var(--v)) #0a0301c0}
+/* the one button: turned metal dyed the curtain's crimson, in a steel collar; lamp light shows around it when you can shoot, and it sinks when pressed */
+.shutter{padding:0;border:0;border-radius:50%;background:url(assets/push3-base.webp) 0 0/100% 100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.shutter::before{content:"";position:absolute;inset:0;background:url(assets/push3-shadow.webp) 0 0/100% 100%;transition:opacity .12s}
+.shutter i{position:absolute;inset:0;transition:transform .12s,filter .12s}
+.cap{background:url(assets/push3-cap.webp) 0 0/100% 100%}
+.shutter .heat{background:url(assets/push3-lit.webp) 0 0/100% 100%;opacity:0;transition:opacity .4s,transform .12s}
+.room[data-step=film].live .heat{animation:heat 1.3s ease-in-out infinite}@keyframes heat{0%,15%{opacity:1}55%,70%{opacity:.12}100%{opacity:1}}
+.room[data-step=shoot] .heat{opacity:1}
+.shutter:not([aria-disabled=true]):active i,.room[data-step=shoot] .shutter i{transform:scale(.945);filter:brightness(.84)}.shutter:not([aria-disabled=true]):active::before,.room[data-step=shoot] .shutter::before{opacity:.25}
+.shutter[aria-disabled=true]{cursor:default}
+/* the delivery slot: prints drop behind the chrome bar */
+.outlet{overflow:hidden;pointer-events:none;box-shadow:none}.outlet img{left:50%;bottom:calc(3*var(--u));translate:-50% 0;height:auto;visibility:hidden;box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) #000a}
+.outlet::after{content:"";position:absolute;inset:0;background:linear-gradient(#0009,#0000 30%)}
+.outlet.has img{visibility:visible}.outlet:not(.has)::after{display:none}
+.bar{background:url(assets/slot.webp) calc(-12*var(--u)) calc(-47.250*var(--u))/calc(68.5*var(--u)) calc(143.5*var(--u));pointer-events:none;visibility:hidden}.outlet.has+.bar{visibility:visible}
+.take{padding:0;border:0;background:none;cursor:pointer;color:#fbeecd;font:400 max(11px,calc(13*var(--u)))/1.2 "Gilda Display","Bodoni 72",Didot,Georgia,serif;visibility:hidden;opacity:0;transition:opacity .6s;-webkit-tap-highlight-color:transparent}
+.take.on{visibility:visible;opacity:1}.take span{position:absolute;left:50%;bottom:calc(2*var(--u));translate:-50% 0;white-space:nowrap;text-shadow:0 1px 3px #1a0903,0 0 8px #1a0903,0 0 4px #1a0903}.take:focus-visible{outline:0}.take:focus-visible span,.take:hover span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.keep{position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:auto auto auto;place-content:center;justify-items:center;gap:16px;padding:16px;background:#f7efdaf2;color:#4a2017;font:400 17px/1.4 "Gilda Display","Bodoni 72",Didot,Georgia,serif}
+.keep[hidden]{display:none}.keep img{position:static;max-width:min(86vw,560px);max-height:calc(100vh - 170px);max-height:calc(100svh - 170px);width:auto;height:auto;box-shadow:0 10px 34px #4a201766}.keep p{margin:0;font-size:13px;opacity:.8;min-height:1.4em;text-align:center;text-wrap:balance}.keep img{-webkit-touch-callout:default}.keep .tap{padding:0 26px;font-size:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-aspect-ratio:9/10){
+ .box{background:url(assets/cabin-box-tall2.webp) 0 0/100% auto no-repeat}
+ .dim{-webkit-mask:url(assets/cabin-box-tall2.webp) 0 0/100% auto no-repeat;mask:url(assets/cabin-box-tall2.webp) 0 0/100% auto no-repeat}
+}
+/* on phones the screen fills the space between the lamps */
+@media(max-aspect-ratio:16/25){
+ .room{--g:calc(var(--u)*1.1)}
+ .glass{--y:130!important}.lens{--y:108!important}.shutter{--y:806!important}
+ .bezel{--x:-266!important;--y:136.4!important;--w:532!important;--h:651!important}
+ .tube{--y:212!important;--w:40!important;--h:500!important}.tube.a{--x:-311!important}.tube.b{--x:271!important}
+ .drape{background-image:url(assets/curtain-side-tall.webp)}
+}
+@media(prefers-reduced-motion:reduce){.room.live[data-step=film] .heat{animation:none;opacity:1}.count.tick,.pop .flash,.ripple{animation:none!important}.page,.win{transition:none}}
+.enter{display:none;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.enter:focus-visible{outline:2px solid #f6e6c2;outline-offset:-4px}
+.opened .enter{display:block}
+</style>
+</head>
+<body>
+<img class="corner tr" src="assets/corner-tr.svg" alt="">
+<img class="corner br" src="assets/corner-br.svg" alt="">
+<img class="corner tl" src="assets/corner-tl.svg" alt="">
+<img class="corner bl" src="assets/corner-bl.svg" alt="">
+<main class="booth">
+<h1 style="--x:580;--y:74;translate:0 calc(-.25*var(--u));--w:352;--h:130.5"><img src="assets/sign.webp" alt="Photos" width="100%" height="100%"></h1>
+<div class="lit" aria-hidden="true" style="--x:584.5;--y:78.5;--w:343;--h:93"></div>
+<div class="lit" aria-hidden="true" style="--x:584.5;--y:78.5;--w:343;--h:93"></div>
+<div class="lit" aria-hidden="true" style="--x:584.5;--y:78.5;--w:343;--h:93"></div><div class="unlit" aria-hidden="true" style="--x:583.8;--y:77.8;--w:344.4;--h:94.4"></div>
+<img src="assets/roof.webp" alt="" style="--x:407;--y:205;--w:698;--h:14">
+<img src="assets/roof-cap.webp" alt="" style="--x:495;--y:201;--w:523;--h:4">
+<div class="wood" style="--e:1;--x:407;--y:215;--w:698;--h:767"></div>
+<img src="assets/post-right.webp" alt="" style="--e:1;--x:1091;--y:217;--w:14;--h:765">
+<img src="assets/post-left.webp" alt="" style="--e:1;--x:407;--y:216;--w:14;--h:766">
+<img src="assets/arch.webp" alt="" style="--x:404.5;--y:212;--w:702.5;--h:19">
+<img src="assets/poster-softlight-2.webp" alt="紅色羊年海報：Photo Booth、金羊報喜、Year of Sheep" style="--s:0.12;--x:826;translate:calc(.25*var(--u)) 0;--y:289;--w:219;--h:320">
+<picture style="--s:0.12;--e:0.88;--x:477;--y:293;--w:316;--h:689.38"><source media="(max-aspect-ratio:16/25)" srcset="assets/doorway-tall.webp"><img src="assets/doorway.webp" alt=""></picture>
+<img src="assets/lintel.webp" alt="" style="--s:0.12;--x:476;--y:289;--w:314;--h:10">
+<img src="assets/jamb-left.webp" alt="" style="--s:0.12;--e:0.88;--x:467;--y:289;--w:10;--h:693">
+<img src="assets/jamb-right-2.webp" alt="" style="--s:0.12;--e:0.88;--x:789;--y:289;--w:10;--h:693">
+<svg class="screw" viewBox="0 0 40 40" aria-hidden="true" style="--s:0.12;--x:468.4;--y:290.4;--w:7.2;--h:7.2"><defs><radialGradient id="head" cx=".34" cy=".28" r=".85"><stop stop-color="#f6f5f2"/><stop offset=".35" stop-color="#c3c1bd"/><stop offset=".75" stop-color="#85827e"/><stop offset="1" stop-color="#5a5754"/></radialGradient><linearGradient id="lip" x1=".15" y1=".1" x2=".85" y2=".9"><stop stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1c1a19" stop-opacity=".7"/></linearGradient><linearGradient id="slot" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#141210"/><stop offset="1" stop-color="#3a3633"/></linearGradient><clipPath id="hd"><circle cx="20" cy="20" r="14.600"/></clipPath></defs><circle cx="21.200" cy="21.800" r="17" fill="#000" opacity=".5" style="filter:blur(1.500px)"/><circle cx="20" cy="20" r="16.500" fill="#2e2c2a"/><circle cx="20" cy="20" r="15.200" fill="url(#head)"/><circle cx="20" cy="20" r="14.300" fill="none" stroke="url(#lip)" stroke-width="1.600"/><g clip-path="url(#hd)"><rect x="3" y="17.700" width="34" height="4.600" fill="#fff" opacity=".6" transform="translate(-0.61 1.15) rotate(28 20 20)"/><rect x="3" y="17.700" width="34" height="4.600" fill="url(#slot)" transform="rotate(28 20 20)"/></g></svg>
+<svg class="screw" viewBox="0 0 40 40" aria-hidden="true" style="--s:0.12;--x:790.4;--y:290.4;--w:7.2;--h:7.2"><circle cx="21.200" cy="21.800" r="17" fill="#000" opacity=".5" style="filter:blur(1.500px)"/><circle cx="20" cy="20" r="16.500" fill="#2e2c2a"/><circle cx="20" cy="20" r="15.200" fill="url(#head)"/><circle cx="20" cy="20" r="14.300" fill="none" stroke="url(#lip)" stroke-width="1.600"/><g clip-path="url(#hd)"><rect x="3" y="17.700" width="34" height="4.600" fill="#fff" opacity=".6" transform="translate(1.01 0.82) rotate(-51 20 20)"/><rect x="3" y="17.700" width="34" height="4.600" fill="url(#slot)" transform="rotate(-51 20 20)"/></g></svg>
+<img src="assets/delivery-plate.webp" alt="Photos delivered here in 1 minute" style="--s:0.4;--x:889;--y:656.2;--w:96.67;--h:52.67">
+<img src="assets/slot.webp" alt="取照片口" style="--s:0.4;--x:902.5;--y:742;translate:0 calc(-.25*var(--u));--w:68.5;--h:143.5">
+<div class="outlet" aria-hidden="true" style="--s:0.4;--x:915.1;--y:753.2;--w:41.8;--h:109"><img id="fresh" alt=""></div>
+<div class="bar" aria-hidden="true" style="--s:0.4;--x:914.5;--y:789;--w:43;--h:6.5"></div>
+<button type="button" class="take" id="take" lang="en" aria-label="Take your photos" style="--s:0.4;--x:876;--y:738;--w:120;--h:176"><span>Take your photos</span></button>
+<svg class="screw" viewBox="0 0 40 40" aria-hidden="true" style="--s:0.4;--x:908.65;--y:749.05;--w:4.9;--h:4.9"><circle cx="21.200" cy="21.800" r="17" fill="#000" opacity=".5" style="filter:blur(1.500px)"/><circle cx="20" cy="20" r="16.500" fill="#2e2c2a"/><circle cx="20" cy="20" r="15.200" fill="url(#head)"/><circle cx="20" cy="20" r="14.300" fill="none" stroke="url(#lip)" stroke-width="1.600"/><g clip-path="url(#hd)"><rect x="3" y="17.700" width="34" height="4.600" fill="#fff" opacity=".6" transform="translate(0.40 1.24) rotate(-18 20 20)"/><rect x="3" y="17.700" width="34" height="4.600" fill="url(#slot)" transform="rotate(-18 20 20)"/></g></svg>
+<svg class="screw" viewBox="0 0 40 40" aria-hidden="true" style="--s:0.4;--x:957.65;--y:749.05;--w:4.9;--h:4.9"><circle cx="21.200" cy="21.800" r="17" fill="#000" opacity=".5" style="filter:blur(1.500px)"/><circle cx="20" cy="20" r="16.500" fill="#2e2c2a"/><circle cx="20" cy="20" r="15.200" fill="url(#head)"/><circle cx="20" cy="20" r="14.300" fill="none" stroke="url(#lip)" stroke-width="1.600"/><g clip-path="url(#hd)"><rect x="3" y="17.700" width="34" height="4.600" fill="#fff" opacity=".6" transform="translate(1.17 -0.57) rotate(64 20 20)"/><rect x="3" y="17.700" width="34" height="4.600" fill="url(#slot)" transform="rotate(64 20 20)"/></g></svg>
+<svg class="screw" viewBox="0 0 40 40" aria-hidden="true" style="--s:0.4;--x:908.65;--y:867.55;--w:4.9;--h:4.9"><circle cx="21.200" cy="21.800" r="17" fill="#000" opacity=".5" style="filter:blur(1.500px)"/><circle cx="20" cy="20" r="16.500" fill="#2e2c2a"/><circle cx="20" cy="20" r="15.200" fill="url(#head)"/><circle cx="20" cy="20" r="14.300" fill="none" stroke="url(#lip)" stroke-width="1.600"/><g clip-path="url(#hd)"><rect x="3" y="17.700" width="34" height="4.600" fill="#fff" opacity=".6" transform="translate(-0.78 1.04) rotate(37 20 20)"/><rect x="3" y="17.700" width="34" height="4.600" fill="url(#slot)" transform="rotate(37 20 20)"/></g></svg>
+<svg class="screw" viewBox="0 0 40 40" aria-hidden="true" style="--s:0.4;--x:957.65;--y:867.55;--w:4.9;--h:4.9"><circle cx="21.200" cy="21.800" r="17" fill="#000" opacity=".5" style="filter:blur(1.500px)"/><circle cx="20" cy="20" r="16.500" fill="#2e2c2a"/><circle cx="20" cy="20" r="15.200" fill="url(#head)"/><circle cx="20" cy="20" r="14.300" fill="none" stroke="url(#lip)" stroke-width="1.600"/><g clip-path="url(#hd)"><rect x="3" y="17.700" width="34" height="4.600" fill="#fff" opacity=".6" transform="translate(1.24 0.40) rotate(-72 20 20)"/><rect x="3" y="17.700" width="34" height="4.600" fill="url(#slot)" transform="rotate(-72 20 20)"/></g></svg>
+<div class="lamp" id="lamp" aria-hidden="true" style="--s:0.4;--x:920.05;--y:711.6;--w:31.9;--h:25.3"><svg viewBox="-28 -20 116 92" aria-hidden="true"><defs>
+<linearGradient id="fa" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b3231b"/><stop offset="1" stop-color="#dc3d30"/></linearGradient>
+<linearGradient id="fb" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#7f110d"/><stop offset="1" stop-color="#b8231b"/></linearGradient>
+<linearGradient id="fc" x1="1" y1="0" x2="0" y2=".5"><stop stop-color="#4e0806"/><stop offset="1" stop-color="#86140f"/></linearGradient>
+<radialGradient id="on" gradientUnits="userSpaceOnUse" cx="30" cy="18" r="34"><stop stop-color="#ffe9c9"/><stop offset=".22" stop-color="#ffb27d"/><stop offset=".55" stop-color="#f8452c"/><stop offset="1" stop-color="#c9130c"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#ff5a38" stop-opacity=".8"/><stop offset=".22" stop-color="#ff4228" stop-opacity=".58"/><stop offset=".45" stop-color="#ff3018" stop-opacity=".3"/><stop offset=".7" stop-color="#ff2410" stop-opacity=".1"/><stop offset="1" stop-color="#ff2010" stop-opacity="0"/></radialGradient>
+<clipPath id="tri"><path d="M4.200 0H55.800Q61 0 58.500 4.500L32.700 49.200Q30 53.600 27.300 49.200L1.500 4.500Q-1 0 4.200 0Z"/></clipPath></defs>
+<path d="M4.200 0H55.800Q61 0 58.500 4.500L32.700 49.200Q30 53.600 27.300 49.200L1.500 4.500Q-1 0 4.200 0Z" fill="none" stroke="#c08a62" stroke-width="2" opacity=".42" transform="translate(0 2)"/>
+<g clip-path="url(#tri)"><path d="M-2-2H62L30 18Z" fill="url(#fa)"/><path d="M-2-2 30 18V56Z" fill="url(#fb)"/><path d="M62-2 30 18V56Z" fill="url(#fc)"/>
+<g class="glow"><path d="M-2-2H62L30 56Z" fill="url(#on)"/><path d="M-2-2H62L30 18Z" fill="#fff" opacity=".14"/><path d="M62-2 30 18V56Z" fill="#6d0000" opacity=".2"/></g>
+<path d="M0 0H60L30 52Z" fill="none" stroke="#120101" stroke-width="6" opacity=".5" style="filter:blur(2px)" transform="translate(0 -1)"/></g>
+<circle class="glow halo" cx="30" cy="20" r="92" fill="url(#halo)"/></svg></div>
+<img src="assets/stool.webp" alt="木製圓凳" style="--s:1;--x:505;--y:772;--w:130;--h:210">
+<div class="cabin" aria-hidden="true" style="--s:0.12;--e:0.88;--x:477;--y:299;--w:312;--h:683"></div>
+<button type="button" class="enter" id="enter" aria-label="走進拍貼機" style="--s:0.12;--e:0.88;--x:541;--y:310;--w:248;--h:672"></button>
+<img src="assets/rail.webp" alt="" style="--s:0.12;--x:477;--y:303;--w:312;--h:5">
+<div class="curtain" id="curtain" style="--s:0.12;--e:0.6;--x:477;--y:299;translate:0 calc(.25*var(--u));--w:312;--h:463.33">
+<picture><source media="(max-aspect-ratio:16/25)" srcset="assets/curtain-tall.webp"><img src="assets/curtain.webp" alt="酒紅色絨布簾" draggable="false"></picture>
+<canvas aria-hidden="true"></canvas>
+<button type="button" aria-expanded="false" aria-describedby="hint" aria-label="門簾"></button>
+<div class="hint" id="hint"><span class="track" aria-hidden="true"><svg viewBox="0 0 1730 366"><defs><linearGradient id="fade" x1="0" x2="1"><stop offset=".45" stop-color="#fff"/><stop offset=".78" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="wipe" maskUnits="userSpaceOnUse" x="470" y="140" width="1270" height="90"><rect class="wipe" x="-900" y="140" width="3600" height="90" fill="url(#fade)"/></mask></defs><g mask="url(#wipe)"><rect class="trail" x="480" y="168" width="1250" height="29"/></g><path class="arrow" d="M0 168C92 160 143 97 152 2L185 9C175 92 133 149 64 168H530V197H64C133 216 175 273 185 356L152 363C143 268 92 205 0 197Z"/></svg></span><span lang="en">Drag to strike a pose</span></div>
+</div>
+</main>
+<section class="room" id="room" aria-label="拍貼機內部" inert>
+<div class="unit">
+<div class="box" aria-hidden="true" style="--x:-422;--y:36;--w:844;--h:946"></div>
+<div class="tube a" aria-hidden="true" style="--x:-308;--y:255;--w:44;--h:450"><i></i></div>
+<div class="tube b" aria-hidden="true" style="--x:264;--y:255;--w:44;--h:450"><i></i></div>
+<div class="lens" aria-hidden="true" style="--x:-18;--y:136;--w:36;--h:36"></div>
+<div class="glass" id="screen" lang="en" style="--x:-175;--y:165;--w:350;--h:440">
+<div class="page" data-page="frame" id="frames" role="group" aria-label="選擇模板"><h2>Choose your frame</h2>
+<button type="button" data-frame="strip"><img src="assets/print-strip.webp" alt="" draggable="false"><span class="sr">Golden Blessings, 3 poses</span></button>
+<button type="button" data-frame="sheet"><img src="assets/print-sheet2.webp" alt="" draggable="false"><span class="sr">Year of Sheep, 4 poses</span></button></div>
+<div class="win"><canvas id="view" role="img" aria-label="鏡頭預覽"></canvas><div class="count" id="count" aria-hidden="true"></div></div>
+<div class="page" data-page="film"><button type="button" class="back" id="back" aria-label="Back to frames"><svg viewBox="0 0 530 366" aria-hidden="true"><path d="M0 168C92 160 143 97 152 2L185 9C175 92 133 149 64 168H530V197H64C133 216 175 273 185 356L152 363C143 268 92 205 0 197Z"/></svg></button><div class="reel" id="reel" role="radiogroup" aria-label="底片濾鏡"><button type="button" class="film" role="radio" aria-checked="true" tabindex="0" aria-label="True Color"><img src="assets/film-true.webp" alt="" draggable="false"></button><button type="button" class="film" role="radio" aria-checked="false" tabindex="-1" aria-label="Silver Film"><img src="assets/film-silver.webp" alt="" draggable="false"></button><button type="button" class="film" role="radio" aria-checked="false" tabindex="-1" aria-label="Jade Green"><img src="assets/film-jade.webp" alt="" draggable="false"></button><button type="button" class="film" role="radio" aria-checked="false" tabindex="-1" aria-label="Golden Hour"><img src="assets/film-golden.webp" alt="" draggable="false"></button></div>
+<div class="dial" aria-hidden="true"><svg viewBox="-80 -80 160 160"><circle r="76" style="fill:var(--dial)"/><g id="ticks" style="stroke:var(--ink)" stroke-opacity=".6" stroke-width="1.3" stroke-linecap="round"><path d="M0-73V-63" transform="rotate(0.000)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(12.857)"/><path d="M0-72V-67.5" transform="rotate(25.714)"/><path d="M0-72V-67.5" transform="rotate(38.571)"/><path d="M0-73V-63" transform="rotate(51.429)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(64.286)"/><path d="M0-72V-67.5" transform="rotate(77.143)"/><path d="M0-72V-67.5" transform="rotate(90.000)"/><path d="M0-73V-63" transform="rotate(102.857)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(115.714)"/><path d="M0-72V-67.5" transform="rotate(128.571)"/><path d="M0-72V-67.5" transform="rotate(141.429)"/><path d="M0-73V-63" transform="rotate(154.286)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(167.143)"/><path d="M0-72V-67.5" transform="rotate(180.000)"/><path d="M0-72V-67.5" transform="rotate(192.857)"/><path d="M0-73V-63" transform="rotate(205.714)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(218.571)"/><path d="M0-72V-67.5" transform="rotate(231.429)"/><path d="M0-72V-67.5" transform="rotate(244.286)"/><path d="M0-73V-63" transform="rotate(257.143)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(270.000)"/><path d="M0-72V-67.5" transform="rotate(282.857)"/><path d="M0-72V-67.5" transform="rotate(295.714)"/><path d="M0-73V-63" transform="rotate(308.571)" stroke-width='1.5'/><path d="M0-72V-67.5" transform="rotate(321.429)"/><path d="M0-72V-67.5" transform="rotate(334.286)"/><path d="M0-72V-67.5" transform="rotate(347.143)"/></g></svg><svg class="needle" viewBox="-80 -80 160 160"><path d="M0-48 3.200-4H-3.200Z" fill="#c3150d"/><path d="M0-48V-4H-3.200Z" fill="#8d0a06"/></svg><i></i></div>
+<p class="name" id="name"></p></div>
+<div class="ask"><div role="status"><p class="head" id="say">Allow the camera</p><p class="note" id="more">Your browser is asking for it now.</p></div><div class="choice"><label class="tap">Use a photo<input type="file" id="pick" accept="image/*"></label><button type="button" class="tap solid" id="cam">Try again</button></div></div>
+<div class="page" data-page="review"><canvas class="print" id="print" role="img" aria-label="拍好的照片"></canvas><div class="choice"><button type="button" class="tap" id="discard">Discard</button><button type="button" class="tap solid" id="save">Save</button></div></div>
+</div>
+<div class="bezel" aria-hidden="true" style="--x:-242;--y:166;--w:484;--h:592"></div>
+<button type="button" class="shutter" id="shutter" aria-label="Take the pictures" aria-disabled="true" style="--x:-57;--y:756;--w:114;--h:114"><i class="cap"></i><i class="heat"></i></button>
+<div class="dim" aria-hidden="true" style="--x:-422;--y:36;--w:844;--h:946"></div>
+<button type="button" class="drape" id="leave" lang="en" aria-label="Step outside" style="--x:296;--y:62;--w:110;--h:911"><span><svg viewBox="0 0 530 366" aria-hidden="true"><path d="M0 168C92 160 143 97 152 2L185 9C175 92 133 149 64 168H530V197H64C133 216 175 273 185 356L152 363C143 268 92 205 0 197Z"/></svg></span></button>
+<div class="flash" aria-hidden="true" style="--x:-408;--y:56;--w:816;--h:926"></div>
+</div>
+<p class="sr" id="live" aria-live="polite"></p>
+</section>
+<div class="keep" id="keep" role="dialog" aria-modal="true" aria-label="你的照片" lang="en" hidden><img id="kept" alt="你的拍貼照片"><p id="note"></p><div class="choice"><button type="button" class="tap" id="close">Close</button><button type="button" class="tap solid" id="download">Download</button></div></div>
+<script>
+{
+// throw the switch once the pictures are in, so nobody misses it (3s at the latest)
+const power=()=>document.body.classList.add('power');
+const invite=()=>document.body.classList.add('invite');
+const sign=document.querySelector('.unlit');
+if(getComputedStyle(sign).animationName==='none')invite();else sign.addEventListener('animationend',invite,{once:true});
+if(document.readyState==='complete')power();else{addEventListener('load',power);setTimeout(power,3000)}
+
+const OPEN=.2, TIME=600;                       // gathered width, duration in ms
+const FOLDS=[0,27,60,94,138,193,233,269,312];  // pleat lines, in Figma px
+const box=document.getElementById('curtain'), img=box.querySelector('img'), cv=box.querySelector('canvas'), btn=box.querySelector('button'), g=cv.getContext('2d');
+let p=1, raf=0, drag=null;                     // p = visible width, 1 closed .. .2 open
+
+// CSS ease-out, cubic-bezier(0,0,.58,1)
+const easeOut=x=>{let a=0,b=1;for(let i=0;i<24;i++){const t=(a+b)/2;3*(1-t)*t*t*.58+t**3<x?a=t:b=t}const t=(a+b)/2;return 3*(1-t)*t*t+t**3};
+
+function draw(){
+  const moved=p<.999;
+  box.classList.toggle('moved',moved);
+  btn.style.width=`max(44px,${p*100}%)`;
+  if(!moved||!img.naturalWidth)return;
+  const r=box.getBoundingClientRect(), d=devicePixelRatio||1, W=Math.round(r.width*d), H=Math.round(r.height*d);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  g.clearRect(0,0,W,H);
+  const k=img.naturalWidth/312, crop=Math.sqrt(p), f=1-p;
+  for(let i=0;i<8;i++){
+    const a=FOLDS[i], w=FOLDS[i+1]-a, x0=Math.round(a/312*W*p), x1=Math.round((a+w)/312*W*p);
+    if(x1<=x0)continue;
+    // part of each pleat turns out of sight, the rest narrows
+    g.globalCompositeOperation='source-over';
+    g.drawImage(img,(a+w*(1-crop)/2)*k,0,w*crop*k,img.naturalHeight,x0,0,x1-x0,H);
+    const s=g.createLinearGradient(x0,0,x1,0);
+    s.addColorStop(0,`rgba(16,2,6,${.8*f})`);s.addColorStop(.38,`rgba(255,150,160,${.13*f})`);s.addColorStop(.6,`rgba(16,2,6,${.12*f})`);s.addColorStop(1,`rgba(16,2,6,${.85*f})`);
+    g.globalCompositeOperation='source-atop';g.fillStyle=s;g.fillRect(x0,0,x1-x0,H);
+  }
+}
+function settle(to){
+  cancelAnimationFrame(raf);
+  btn.setAttribute('aria-expanded',to<1);dispatchEvent(new CustomEvent('curtainstart',{detail:to<1}));
+  const from=p, t0=performance.now(), T=matchMedia('(prefers-reduced-motion:reduce)').matches?0:TIME;
+  box.classList.add('busy');
+  const step=now=>{
+    const t=T?Math.min(1,Math.max(0,now-t0)/T):1;
+    p=from+(to-from)*easeOut(t);if(t===1)p=to;draw();
+    if(t<1)raf=requestAnimationFrame(step);else{box.classList.toggle('busy',p<1);dispatchEvent(new CustomEvent('curtain',{detail:p<1}))}
+  };
+  raf=requestAnimationFrame(step);
+}
+btn.addEventListener('pointerdown',e=>{
+  if(e.button)return;
+  cancelAnimationFrame(raf);btn.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,p,wide:box.getBoundingClientRect().width};
+});
+btn.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x;if(Math.abs(dx)>3)box.classList.add('busy');
+  p=Math.min(1,Math.max(OPEN,drag.p+dx/drag.wide));draw();
+  if(!e.buttons||(p<=OPEN+.02&&drag.p>.6))drop();      // gathered all the way, or let go where we could not see it
+});
+const drop=()=>{
+  if(!drag)return;
+  const by=p-drag.p, was=drag.p;drag=null;     // a 10% pull is enough to carry on by itself
+  settle(by<-.1?OPEN:by>.1?1:was<.6?OPEN:1);
+};
+for(const k of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(k,drop);
+addEventListener('blur',()=>drop());
+btn.addEventListener('click',e=>{if(!e.detail)settle(p<.6?1:OPEN)});  // Enter / Space
+btn.addEventListener('keydown',e=>{const to={ArrowLeft:OPEN,ArrowRight:1}[e.key];if(to){e.preventDefault();settle(to)}});
+addEventListener('resize',draw);
+addEventListener('closecurtain',()=>settle(1));
+
+
+}
+</script>
+<script>
+// Inside the booth: a touch screen (frame, film, shoot, save or discard), then the print drops out of the slot outside.
+{
+const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
+const room=$('room'), booth=document.querySelector('.booth'), view=$('view'), print=$('print'), count=$('count');
+const win=document.querySelector('.win');
+// The two frames, in the units of their artwork (681 high). Photos go on the paper, the drawings go over the photos.
+const FRAMES={
+  strip:{w:220,paper:'#4f4c48',cells:[[19.36,21.12],[19.36,174.24],[19.36,327.36]],cw:183.04,ch:144.32,round:[],ww:300,wt:220,fw:240,ft:148},
+  sheet:{w:440,paper:'#dc2717',cells:[[19.38,21.06],[227.38,21.06],[19.38,253.06],[227.38,253.06]],cw:194,ch:219,round:[0,3],ww:270,wt:220,fw:180,ft:148}
+};
+for(const k in FRAMES){const f=FRAMES[k];f.front=new Image();f.front.src=`assets/print-${k==='sheet'?'sheet2':k}-front.webp`;}
+let frameOf=null;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=0, wanted=false, asking=null, inside=false, walking=false, film=0, look=[1,0,0,0], stream=null, session=0;
+
+/* ---------- film: one shader for the preview and for the finished pictures ---------- */
+const lab=document.createElement('canvas'), gl=lab.getContext('webgl',{antialias:false}), vg=view.getContext('2d');   // developed here, then copied to the screen
+let prog,U={},tex;
+const FRAG=`precision highp float;
+uniform sampler2D img; uniform vec2 crop,res,px; uniform vec4 look; uniform float flip,seed;
+varying vec2 uv;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030)+seed);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float Y(vec3 c){return dot(c,vec3(.40,.46,.14));}          // panchromatic film, a little kind to skin
+vec3 at(vec2 p){return texture2D(img,p).rgb;}
+void main(){
+  vec2 q=uv; if(flip>.5)q.x=1.-q.x;
+  vec2 p=(q-.5)*crop+.5;
+  vec3 c=at(p);                                             // true colour: exactly what the camera sees
+  // silver film: a slightly soft lens, lifted blacks, creamy highlights, grain that lives in the mid-tones
+  float l=Y(c)*.4+.15*(Y(at(p+vec2(px.x,0)))+Y(at(p-vec2(px.x,0)))+Y(at(p+vec2(0,px.y)))+Y(at(p-vec2(0,px.y))));
+  float b=0.; for(int i=0;i<8;i++){float a=float(i)*.785;b+=max(0.,Y(at(p+vec2(cos(a),sin(a))*px*14.))-.62);}
+  l+=b*.03;
+  l=clamp((l-.035)*1.06,0.,1.); l=mix(l,l*l*(3.-2.*l),.62);
+  l=mix(.062,.888,l);
+  vec2 g=uv*vec2(1.,res.y/res.x)*min(res.x*.72,760.);
+  float grain=(n(g)+n(g*1.9+7.)+h(floor(g*1.4))-1.5)*.95;
+  l+=grain*.07*(.26+2.6*l*(1.-l));
+  vec2 v=uv-.5; l*=1.-.34*dot(v,v);
+  float y=dot(c,vec3(.2126,.7152,.0722)), edge=1.-.22*dot(v,v);
+  // jade: cool and quiet; shadows lean green, skin stays soft, highlights keep a clean pale cast
+  vec3 j=mat3(.93,.025,.02, .055,.955,.05, .015,.02,.93)*c;
+  j=mix(vec3(dot(j,vec3(.2126,.7152,.0722))),j,.88);
+  j=mix(j,j*j*(3.-2.*j),.30);
+  j+=vec3(-.020,.022,.012)*(1.-y)+vec3(-.010,.010,.006)*y;
+  j=.028+j*.945+grain*.034*(.3+2.4*y*(1.-y)); j*=edge;
+  // golden: late sun; amber lights, faded cocoa shadows, a glow round anything bright
+  vec3 o=mix(vec3(y),c,1.06)*vec3(1.10,1.03,.90);
+  o=1.-(1.-o)*(1.-vec3(.085,.045,.010)*min(1.,b*.55));
+  o=o/(1.+.10*max(o-.55,0.)*2.);
+  o=vec3(.070,.040,.030)+o*vec3(.925,.925,.900)+grain*.046*(.3+2.4*y*(1.-y)); o*=edge;
+  gl_FragColor=vec4(clamp(c*look.x+vec3(l)*look.y+j*look.z+o*look.w,0.,1.),1.);
+}`;
+if(gl){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+  prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0,1);}'));
+  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(prog);gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(prog,'a'),2,gl.FLOAT,false,0,0);
+  for(const k of ['crop','res','px','look','flip','seed'])U[k]=gl.getUniformLocation(prog,k);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+}
+
+/* ---------- what the glass looks at: the empty booth, a chosen photo, or the camera ---------- */
+const empty=new Image();empty.src='assets/mirror.webp';
+const video=document.createElement('video');video.muted=true;video.playsInline=true;
+let source=empty, flip=0;
+const size=()=>source===video?[video.videoWidth,video.videoHeight]:[source.naturalWidth||source.width,source.naturalHeight||source.height];
+function upload(){const [w,h]=size();if(!gl||!w||!h)return false;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source);return true}
+function develops(ctx,w,h,m,seed){               // draw the source through a film into a 2D canvas
+  if(lab.width<w)lab.width=w;if(lab.height<h)lab.height=h;
+  render(w,h,m,seed);ctx.drawImage(lab,0,lab.height-h,w,h,0,0,w,h);
+}
+function render(w,h,m,seed){
+  const [sw,sh]=size(), want=w/h, have=sw/sh;
+  gl.viewport(0,0,w,h);
+  const cx=have>want?want/have:1, cy=have>want?1:have/want;
+  gl.uniform2f(U.crop,cx,cy);gl.uniform2f(U.res,w,h);
+  const s=Math.max(1,sh*cy/760);gl.uniform2f(U.px,s/sw,s/sh);
+  gl.uniform4fv(U.look,m);gl.uniform1f(U.flip,flip);gl.uniform1f(U.seed,seed);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+let last=0, tickN=0;
+function frame(t){
+  if(!inside)return;
+  requestAnimationFrame(frame);
+  if(t-last<32||document.hidden)return;last=t;tickN++;
+  const s=room.dataset.step;if(!gl||(s!=='film'&&s!=='shoot'))return;
+  const d=Math.min(devicePixelRatio||1,2), W=Math.round(view.clientWidth*d), H=Math.round(view.clientHeight*d);
+  if(!W||!H||!upload())return;
+  if(view.width!==W||view.height!==H){view.width=W;view.height=H}
+  look=look.map((w,i)=>{const to=i===film?1:0;return calm||Math.abs(to-w)<.01?to:w+(to-w)*.2});
+  const seed=Math.floor(t/80)%53*.0173;     // grain dances at about 12 frames a second, like film
+  develops(vg,W,H,look,seed);
+}
+
+/* ---------- camera ---------- */
+const FLAG='photo-booth-inside';
+const say=(head,more)=>{$('say').textContent=head;$('more').textContent=more};
+const openCamera=()=>asking||=(askCamera().finally(()=>{asking=null;room.classList.remove('asking')}));
+async function askCamera(){
+  if(stream)return true;
+  room.classList.add('asking');say('Allow the camera','Your browser is asking for it now.');
+  // allowing the camera can reload the page: remember that we were already on our way in
+  try{sessionStorage.setItem(FLAG,JSON.stringify({t:Date.now(),frame:frameOf&&Object.keys(FRAMES).find(k=>FRAMES[k]===frameOf),film}))}catch{}
+  let s=null;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw 0;
+    s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
+    if(!wanted){s.getTracks().forEach(k=>k.stop());return false}
+    stream=s;video.srcObject=s;await video.play();
+    source=video;flip=1;room.classList.add('live');$('live').textContent='鏡頭已開啟';
+    s.getVideoTracks()[0].addEventListener('ended',()=>{stopCamera();say('The camera stopped','Turn it back on to keep going.')});
+    return true;
+  }catch(e){
+    s?.getTracks().forEach(k=>k.stop());stream=null;await wait(700);
+    e?.name==='NotFoundError'?say('No camera found','Connect one, or use a photo.'):say('The camera is off','Allow it in your browser first.');
+    return false;
+  }
+}
+function stopCamera(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;if(source===video){source=empty;flip=0}room.classList.remove('live')}
+$('cam').addEventListener('click',openCamera);
+$('pick').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const im=new Image(), url=URL.createObjectURL(f);
+  im.onload=()=>{
+    const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+    c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    stopCamera();source=c;flip=0;room.classList.add('live');
+  };
+  im.onerror=()=>say('That file won’t open','Try a JPEG or PNG.');
+  im.src=url;e.target.value='';
+});
+
+/* ---------- film choice: cans on a dial ---------- */
+const reel=$('reel'), cans=[...document.querySelectorAll('.film')], N=cans.length;
+const STEP=360/7, RADIUS=96, PULL=100;                 // degrees between cans, their distance from the hub, px of drag per can
+const NAMES=cans.map(c=>c.getAttribute('aria-label'));
+let turn=0, spin=0, grab=null;                          // turn: which can is at the top, as a running number
+const wrap=n=>((n%N)+N)%N, off=i=>wrap(i-turn+N/2)-N/2; // how far can i is from the top, the short way round
+function load(i){
+  if(film===i&&$('name').textContent)return;
+  if($('name').textContent)navigator.vibrate?.(6);
+  film=i;$('name').textContent=NAMES[i];
+  cans.forEach((c,k)=>{c.setAttribute('aria-checked',k===i);c.tabIndex=k===i?0:-1});
+}
+function paint(){
+  cans.forEach((c,i)=>{
+    const o=off(i), d=Math.min(1,Math.abs(o));
+    c.style.transform=`rotate(${(o*STEP).toFixed(2)}deg) translateY(calc(${-RADIUS}*var(--v))) scale(${(.95-.17*d).toFixed(3)})`;
+    c.style.opacity=(Math.abs(o)<=1?1-.58*d:Math.max(0,.42*(1-(Math.abs(o)-1)/.6))).toFixed(3);
+    c.style.zIndex=d<.5?2:1;c.style.visibility=Math.abs(o)>1.6?'hidden':'';
+  });
+  $('ticks').setAttribute('transform',`rotate(${(-turn*STEP).toFixed(2)})`);
+  load(wrap(Math.round(turn)));
+}
+function roll(to){                                      // swing to a can, with a little weight
+  cancelAnimationFrame(spin);const from=turn, t0=performance.now(), T=calm?1:Math.min(800,340+140*Math.abs(to-from));
+  const go=now=>{const k=Math.min(1,Math.max(0,now-t0)/T), s=1.1, e=1+(s+1)*(k-1)**3+s*(k-1)**2;turn=k<1?from+(to-from)*e:to;paint();if(k<1)spin=requestAnimationFrame(go)};
+  spin=requestAnimationFrame(go);
+}
+const choose=i=>{turn=i;paint()}, bring=i=>roll(Math.round(turn+off(i)));
+reel.addEventListener('pointerdown',e=>{
+  if(e.button)return;cancelAnimationFrame(spin);
+  grab={x:e.clientX,turn,last:e.clientX,t:e.timeStamp,v:0,far:0,can:cans.indexOf(e.target.closest('.film'))};reel.setPointerCapture(e.pointerId);
+});
+reel.addEventListener('pointermove',e=>{
+  if(!grab)return;const u=reel.offsetWidth/350, dt=Math.max(1,e.timeStamp-grab.t);
+  grab.v=.7*grab.v+.3*(e.clientX-grab.last)/dt;grab.last=e.clientX;grab.t=e.timeStamp;grab.far=Math.max(grab.far,Math.abs(e.clientX-grab.x));
+  turn=grab.turn-(e.clientX-grab.x)/(PULL*u);paint();
+});
+const letGo=()=>{
+  if(!grab)return;const g=grab, u=reel.offsetWidth/350;grab=null;
+  if(g.far<5)g.can>=0?bring(g.can):roll(Math.round(turn));
+  else roll(Math.round(turn-Math.max(-.9,Math.min(.9,g.v*130/(PULL*u)))));
+};
+for(const k of ['pointerup','pointercancel','lostpointercapture'])reel.addEventListener(k,letGo);
+let notch=0;reel.addEventListener('wheel',e=>{
+  e.preventDefault();const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;notch+=e.deltaMode?d*30:d;
+  if(Math.abs(notch)>=50){roll(Math.round(turn)+Math.sign(notch));notch=0}
+},{passive:false});
+cans.forEach((c,i)=>{
+  c.addEventListener('click',e=>{if(!e.detail)bring(i)});           // keyboard and assistive tech
+  c.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(d){e.preventDefault();roll(Math.round(turn)+d);cans[wrap(i+d)].style.visibility='';cans[wrap(i+d)].focus({preventScroll:true})}});
+});
+paint();
+
+/* ---------- the touch screen ---------- */
+const step=s=>{room.dataset.step=s;$('shutter').setAttribute('aria-disabled',s!=='film')};
+$('screen').addEventListener('pointerdown',e=>{
+  if(calm)return;const r=$('screen').getBoundingClientRect(), i=document.createElement('i');
+  i.className='ripple';i.style.left=e.clientX-r.left+'px';i.style.top=e.clientY-r.top+'px';$('screen').append(i);i.onanimationend=()=>i.remove();
+});
+const aim=i=>win.classList.toggle('round',frameOf.round.includes(i));    // the window takes the shape of the pose it is for
+function useFrame(k){
+  const f=frameOf=FRAMES[k];
+  for(const [p,v] of [['paper',f.paper],['ww',f.ww],['wh',f.ww*f.ch/f.cw],['wt',f.wt],['ft',f.ft],['fw',f.fw],['fh',f.fw*f.ch/f.cw]])room.style.setProperty('--'+p,v);
+  aim(0);step('film');$('live').textContent=`已選模板，共 ${f.cells.length} 張。請選濾鏡，再按下方按鈕開始`;
+}
+// choosing a frame is the moment the camera is asked for
+$('frames').addEventListener('click',e=>{const b=e.target.closest('button');if(b){useFrame(b.dataset.frame);openCamera()}});
+$('back').addEventListener('click',()=>{step('frame');$('frames').querySelector('button').focus({preventScroll:true})});
+$('discard').addEventListener('click',()=>{aim(0);step('film');$('live').textContent='照片已丟棄，可以重拍';$('shutter').focus({preventScroll:true})});
+
+/* ---------- the shoot: 3 2 1 for every pose in the frame ---------- */
+const K=3, sheet=document.createElement('canvas');
+async function shoot(){
+  if(room.dataset.step!=='film'||walking)return;
+  if(!room.classList.contains('live')){openCamera();return}
+  const me=++session, gone=()=>me!==session, f=frameOf, n=f.cells.length;
+  step('shoot');
+  sheet.width=f.w*K;sheet.height=681*K;
+  const g=sheet.getContext('2d');g.fillStyle=f.paper;g.fillRect(0,0,sheet.width,sheet.height);
+  aim(0);await wait(500);
+  for(let i=0;i<n;i++){
+    aim(i);
+    for(let k=3;k;k--){
+      if(gone())return;
+      count.textContent=k;count.classList.remove('tick');void count.offsetWidth;count.classList.add('tick');
+      if(k===3)$('live').textContent=`第 ${i+1} 張，共 ${n} 張`;
+      await wait(800);
+    }
+    if(gone())return;
+    count.textContent='';
+    room.classList.remove('pop');void room.offsetWidth;room.classList.add('pop');
+    const b=.8, w=Math.round((f.cw+2*b)*K*1.5), h=Math.round((f.ch+2*b)*K*1.5), [x,y]=f.cells[i].map(v=>(v-b)*K), cw=(f.cw+2*b)*K, ch=(f.ch+2*b)*K;
+    if(gl&&upload()){
+      const shot=document.createElement('canvas');shot.width=w;shot.height=h;develops(shot.getContext('2d'),w,h,look.map((_,i)=>i===film?1:0),Math.random());
+      g.drawImage(shot,x,y,cw,ch);
+    }
+    await wait(i<n-1?950:800);
+  }
+  try{await f.front.decode()}catch{}
+  if(gone())return;
+  g.drawImage(f.front,0,0,sheet.width,sheet.height);
+  develop(f);step('review');$('live').textContent=`${n} 張照片拍好了，要儲存還是丟棄？`;$('save').focus({preventScroll:true});
+}
+// the paper comes up blank and the pictures darken into it
+function develop(f){
+  print.width=sheet.width;print.height=sheet.height;
+  const g=print.getContext('2d'), t0=performance.now(), T=calm?1:2600;
+  const tone=now=>{
+    const k=Math.min(1,Math.max(0,now-t0-350)/T);
+    g.globalAlpha=1;g.fillStyle=f.paper;g.fillRect(0,0,print.width,print.height);g.globalAlpha=k*k*(3-2*k);g.drawImage(sheet,0,0);g.globalAlpha=1;
+    if(k<1&&inside)requestAnimationFrame(tone);
+  };
+  tone(t0);
+}
+$('shutter').addEventListener('click',shoot);
+
+/* ---------- walking in and out ---------- */
+// The booth never moves: its front dissolves to show the cabin, then the lamps warm up.
+const outside=[...document.querySelectorAll('body>.corner'),booth];
+const UP=matchMedia('(max-aspect-ratio:9/10)').matches, TALL=matchMedia('(max-aspect-ratio:16/25)').matches;   // upright screens use the taller art
+const fade=(el,from,to,ms,delay=0)=>done(el.animate([{opacity:from},{opacity:to}],{duration:calm?1:ms,delay:calm?0:delay,easing:'ease-in-out',fill:'both'}),ms+delay+500);
+const done=(a,ms)=>Promise.race([a.finished.catch(()=>{}),wait(ms)]);
+const clear=el=>el.getAnimations().forEach(a=>a.cancel());
+function arrive(){step('frame');room.classList.add('here');outside.forEach(e=>e.inert=true)}
+function sit(){inside=true;requestAnimationFrame(frame)}
+const ready=Promise.all([UP?'cabin-box-tall2':'cabin-box-6',TALL?'curtain-side-tall':'curtain-side','lamp-tall'].concat('screen-inlay','push3-base','push3-shadow','push3-cap','push3-lit','mirror','dial-hub','film-true','film-silver','film-jade','film-golden','print-strip','print-sheet2').map(n=>{const i=new Image();i.src=`assets/${n}.webp`;return i.decode().catch(()=>{})}));
+async function enter(){
+  if(inside||walking)return;walking=true;await Promise.race([ready,wait(1500)]);clearTimeout(t);wanted=true;source=empty;flip=0;
+  arrive();sit();
+  await fade(room,0,1,900);
+  booth.classList.add('within');clear(booth);clear(room);
+  room.classList.add('lamps');walking=false;room.inert=false;
+  $('frames').querySelector('button').focus({preventScroll:true});
+}
+async function leave(){
+  if(!inside||walking)return;walking=true;session++;wanted=false;
+  try{sessionStorage.removeItem(FLAG)}catch{}
+  room.inert=true;
+  booth.classList.remove('within');
+  await fade(room,1,0,900);
+  inside=false;stopCamera();source=empty;flip=0;
+  room.classList.remove('here','lamps','live','pop');clear(room);clear(booth);
+  count.textContent='';
+  outside.forEach(e=>e.inert=false);walking=false;
+  dispatchEvent(new Event('closecurtain'));document.querySelector('#curtain button').focus({preventScroll:true});
+}
+$('leave').addEventListener('click',()=>leave());
+addEventListener('keydown',e=>{if(e.key==='Escape'&&inside)leave()});
+addEventListener('curtain',e=>{clearTimeout(t);booth.classList.toggle('opened',e.detail);if(e.detail)t=setTimeout(enter,60)});
+$('enter').addEventListener('click',enter);
+document.querySelector('#curtain button').addEventListener('pointerdown',()=>clearTimeout(t));
+addEventListener('pagehide',stopCamera);
+
+/* ---------- save: step outside and let the machine deliver ---------- */
+const lamp=$('lamp'), outlet=document.querySelector('.outlet'), fresh=$('fresh'), take=$('take'), keep=$('keep');
+let photo=null, url='', saved=false;
+$('save').addEventListener('click',async()=>{
+  if(walking)return;
+  photo=await new Promise(r=>sheet.toBlob(r,'image/png'));saved=false;
+  URL.revokeObjectURL(url);url=URL.createObjectURL(photo);fresh.src=$('kept').src=url;
+  const wide=frameOf===FRAMES.sheet?39:33;fresh.style.width=`calc(${wide}*var(--u))`;
+  outlet.classList.remove('has');take.classList.remove('on');
+  await leave();await wait(900);deliver();
+});
+async function deliver(){
+  try{await fresh.decode()}catch{}
+  lamp.classList.add('ready');$('live').textContent='正在印照片';
+  await wait(700);outlet.classList.add('has');
+  // fed out a little at a time, the way a print comes off the rollers
+  const n=9, feed=[];for(let i=0;i<n;i++){const y=-112*(1-i/n);feed.push({transform:`translateY(${y}%)`,offset:i/n},{transform:`translateY(${-112*(1-(i+1)/n)}%)`,offset:(i+.55)/n})}
+  feed.push({transform:'none',offset:1});
+  await done(fresh.animate(feed,{duration:calm?1:4200,easing:'linear'}),5200);
+  take.classList.add('on');take.focus({preventScroll:true});$('live').textContent='照片印好了';
+}
+// the save tool can take a while to say whether it exists here, so ask early
+let tool=null;const saver=()=>{try{return tool||=window.claude?.use?Promise.resolve(window.claude.use('downloads')).catch(()=>null):null}catch{return null}};
+saver();
+// a page can't write to a phone's photo album by itself; pressing the picture is the phone's own way in
+const TIP=matchMedia('(pointer:coarse)').matches?'Press and hold the photo to add it to your album.':'';
+const HOLD='Press and hold the picture, or right-click it, to save it.';
+take.addEventListener('click',()=>{
+  keep.hidden=false;$('note').textContent=TIP;outside.forEach(e=>e.inert=true);lamp.classList.remove('ready');
+  if(!calm){const a=fresh.getBoundingClientRect(), b=$('kept').getBoundingClientRect();
+    keep.animate([{backgroundColor:'#f7efda00'},{}],{duration:450});
+    $('kept').animate([{transform:`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:650,easing:'cubic-bezier(.2,.7,.2,1)'})}
+  $('download').focus({preventScroll:true});
+  Promise.resolve(saver()).then(s=>{if(!s){$('download').hidden=true;$('note').textContent=HOLD}});
+});
+$('download').addEventListener('click',async()=>{
+  const s=await Promise.race([saver(),wait(4000)]);
+  if(!s){$('note').textContent=HOLD;return}
+  const mine=photo;
+  try{await s.save({filename:'photo-booth.png',data:mine});if(mine!==photo)return;saved=true;$('note').textContent='Saved. See you next time!';if(keep.hidden)emptySlot()}
+  catch(e){$('note').textContent=e?.code==='declined'?TIP:HOLD}
+});
+// once the picture is saved and put away, the slot is empty and ready for the next person; unsaved, it waits there
+const emptySlot=()=>{outlet.classList.remove('has');take.classList.remove('on')};
+const shut=()=>{if(saved)emptySlot();keep.hidden=true;outside.forEach(e=>e.inert=false);(saved?document.querySelector('#curtain button'):take).focus({preventScroll:true})};
+$('close').addEventListener('click',shut);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!keep.hidden)shut()});
+
+// back from the camera question: the same screen, without the walk
+let was=null;try{was=JSON.parse(sessionStorage.getItem(FLAG))}catch{}
+if(was&&was.frame&&Date.now()-was.t<90000){
+  wanted=true;arrive();sit();room.inert=false;room.classList.add('lamps');booth.classList.add('within');
+  choose(cans[was.film]?was.film:0);useFrame(was.frame);
+  try{sessionStorage.removeItem(FLAG)}catch{}
+  room.classList.add('asking');
+  Promise.resolve(navigator.permissions?.query({name:'camera'})).then(s=>s?.state==='granted').catch(()=>false).then(ok=>{
+    if(ok)openCamera();else{room.classList.remove('asking');say('The camera is off','Allow it in your browser first.')}
+  });
+}
+}
+</script>
+</body>
+</html>
